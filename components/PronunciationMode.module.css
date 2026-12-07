@@ -1,0 +1,264 @@
+.wrap {
+  padding: 18px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  font-weight: 700;
+}
+
+.label span {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.inputRow {
+  display: flex;
+  gap: 8px;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 12px 16px;
+  font-size: 1.05rem;
+}
+
+.primary {
+  flex: none;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-text);
+  border-radius: 14px;
+  padding: 0 20px;
+  font-weight: 700;
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.primary:disabled {
+  opacity: 0.5;
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.9rem;
+}
+
+.chip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.error {
+  background: var(--danger-soft);
+  color: var(--danger);
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-size: 0.92rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: var(--shadow);
+}
+
+.skeleton {
+  height: 18px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, var(--surface-2), var(--border), var(--surface-2));
+  background-size: 200% 100%;
+  animation: shimmer 1.2s infinite linear;
+  margin-bottom: 12px;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.target {
+  margin: 0;
+  font-size: 2rem;
+  letter-spacing: -0.01em;
+  word-break: break-word;
+}
+
+.syllables {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.syllable,
+.stressed {
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 1.1rem;
+  background: var(--surface-2);
+}
+
+.stressed {
+  background: var(--hot);
+  color: #fff;
+}
+
+.reading {
+  margin: 16px 0 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.reading span {
+  display: block;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.raw {
+  white-space: pre-wrap;
+  margin: 12px 0 0;
+}
+
+.audio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.section {
+  margin-top: 22px;
+}
+
+.section h3,
+.practice h3 {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.section ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.section li {
+  margin-bottom: 4px;
+}
+
+.practice {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px dashed var(--border);
+}
+
+.record,
+.recording {
+  border: none;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-weight: 700;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.recording {
+  background: var(--hot);
+  color: #fff;
+}
+
+.attempt {
+  margin-top: 12px;
+}
+
+.attempt p {
+  margin: 0 0 8px;
+}
+
+.score {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+  --tone: var(--danger);
+}
+
+.score[data-tone="ok"] {
+  --tone: var(--ok);
+}
+
+.score[data-tone="mid"] {
+  --tone: var(--warn);
+}
+
+.score > span {
+  color: var(--tone);
+}
+
+.bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: var(--tone);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.muted {
+  color: var(--muted);
+  margin: 0;
+}
+
+.model {
+  margin: 20px 0 0;
+  font-size: 0.72rem;
+  color: var(--muted);
+  opacity: 0.75;
+  text-align: right;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+}

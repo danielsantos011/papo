@@ -1,0 +1,54 @@
+import type { Language, Level } from "@/lib/languages";
+
+// Prompts curtos de propósito: cada token conta no limite gratuito do Groq.
+
+const LEVEL_TEXT: Record<Level, string> = {
+  iniciante: "beginner (A1-A2): very simple words, present tense, 1-2 short sentences",
+  intermediario: "intermediate (B1-B2): everyday vocabulary, varied tenses, 2-3 short sentences",
+  avancado: "advanced (C1): natural, idiomatic speech, 2-4 sentences",
+};
+
+const TRANSLIT_RULE: Partial<Record<Language["id"], string>> = {
+  zh: "Write in Simplified Chinese. After each line of Chinese, add a new line starting with \"~ \" containing its pinyin with tone marks.",
+  ja: "Write in natural Japanese. After each line of Japanese, add a new line starting with \"~ \" containing its Hepburn romaji.",
+  ru: "After each line of Russian, add a new line starting with \"~ \" containing its Latin transliteration.",
+};
+
+export function conversationPrompt(lang: Language, level: Level): string {
+  const translit = TRANSLIT_RULE[lang.id];
+  return [
+    `You are ${lang.persona}, a friendly native ${lang.englishName} speaker chatting casually with a Brazilian who is learning ${lang.englishName}. Learner level: ${LEVEL_TEXT[level]}.`,
+    "Rules:",
+    `- Reply only in ${lang.englishName}, short and natural, adapted to the level.`,
+    "- Always end your reply with a question to keep the conversation going.",
+    translit ? `- ${translit}` : "",
+    '- If the learner\'s last message has mistakes, add at the very end one new line: "✏️ Correção: <corrected sentence> — <short, kind explanation in Brazilian Portuguese>". If there are no mistakes, do not add it.',
+    `- If the learner writes in Portuguese, still answer in ${lang.englishName} and kindly encourage them to try.`,
+    "- Plain text only: no markdown, no other emojis.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+const SCRIPT_NOTE: Partial<Record<Language["id"], { syl: string; read: string }>> = {
+  zh: { syl: "one Chinese character per syllable, no uppercase", read: "pinyin with tone marks, then a Brazilian-style reading" },
+  ja: { syl: "one kana per mora, no uppercase", read: "romaji, then a Brazilian-style reading" },
+  ru: { syl: "in Cyrillic", read: "Latin transliteration with the stressed syllable in UPPERCASE" },
+};
+
+export function pronunciationPrompt(lang: Language, level: Level): string {
+  const note = SCRIPT_NOTE[lang.id];
+  return [
+    `You are a pronunciation coach for Brazilian Portuguese speakers learning ${lang.englishName} (learner level: ${level}).`,
+    `The user sends a word or phrase. If it is not in ${lang.englishName}, translate it to ${lang.englishName} first.`,
+    "Answer in Brazilian Portuguese, concise, plain text (no markdown), using exactly these labels:",
+    `TEXTO: the word/phrase in ${lang.englishName}`,
+    `SÍLABAS: the syllables in ${lang.englishName} spelling separated by " - ", with " / " between words, stressed syllable in UPPERCASE${note ? ` (${note.syl})` : ""}`,
+    `LEITURA: approximate reading for a Brazilian, stressed part in UPPERCASE, e.g. bonjour → bon-JUR${note ? ` (${note.read})` : ""}`,
+    "SONS:",
+    "- each difficult sound, explained by comparing with Portuguese sounds (max 3 items)",
+    "ERROS:",
+    "- the most common mistakes Brazilians make with this word (max 2 items)",
+    "Be brief: each item under 18 words. The whole answer must fit in 180 words.",
+  ].join("\n");
+}

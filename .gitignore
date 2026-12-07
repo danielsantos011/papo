@@ -1,0 +1,23 @@
+# dependências
+/node_modules
+
+# build do Next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# segredos — NUNCA enviar ao GitHub
+.env
+.env.local
+.env*.local
+.env.production
+
+# Vercel
+.vercel
+
+# sistema / logs
+.DS_Store
+Thumbs.db
+npm-debug.log*
