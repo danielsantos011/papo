@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { LangId, Language } from "@/lib/languages";
+import { isDue, useVocab } from "@/lib/vocab";
 import VocabList from "./VocabList";
 import VocabReview from "./VocabReview";
 import VocabSummary from "./VocabSummary";
@@ -18,13 +19,14 @@ type View = "lista" | "revisar" | "resumo";
 
 export default function VocabMode(props: VocabProps) {
   const [view, setView] = useState<View>("lista");
+  const due = useVocab().filter((e) => e.lang === props.lang.id && isDue(e)).length;
   return (
     <div className={styles.wrap}>
       <div className={styles.subTabs} role="tablist">
         {(
           [
             ["lista", "📋 Minhas palavras"],
-            ["revisar", "🃏 Revisar"],
+            ["revisar", `🃏 Revisar${due ? ` (${due} hoje)` : ""}`],
             ["resumo", "📊 Resumo"],
           ] as [View, string][]
         ).map(([id, label]) => (

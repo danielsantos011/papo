@@ -168,3 +168,70 @@ export function isLevel(x: unknown): x is Level {
 export function isMode(x: unknown): x is Mode {
   return x === "conversa" || x === "pronuncia";
 }
+
+// ---------- Situações da vida real (role-play) ----------
+
+export interface Scenario {
+  id: string;
+  emoji: string;
+  label: string;
+  /** Papel do robô (em inglês, para o modelo) */
+  role: string;
+  /** Situação (em inglês, para o modelo) */
+  situation: string;
+}
+
+export const SCENARIOS: Scenario[] = [
+  { id: "restaurante", emoji: "🍽️", label: "No restaurante", role: "a waiter", situation: "The learner is a customer: ordering food and drinks, asking about dishes, then asking for the bill." },
+  { id: "hotel", emoji: "🏨", label: "Check-in no hotel", role: "a hotel receptionist", situation: "The learner checks in, asks about breakfast and wifi, and reports a small problem with the room." },
+  { id: "aeroporto", emoji: "✈️", label: "No aeroporto", role: "an airline check-in agent", situation: "The learner checks in for a flight, deals with luggage and asks about the gate and delays." },
+  { id: "entrevista", emoji: "💼", label: "Entrevista de emprego", role: "a job interviewer", situation: "A job interview: ask about experience, strengths and motivation, one question at a time." },
+  { id: "medico", emoji: "🩺", label: "No médico", role: "a doctor", situation: "The learner describes symptoms; ask follow-up questions and give simple advice." },
+  { id: "rua", emoji: "🗺️", label: "Pedindo informação", role: "a friendly local on the street", situation: "The learner is a tourist asking for directions and recommendations." },
+  { id: "compras", emoji: "🛍️", label: "Fazendo compras", role: "a clothing shop assistant", situation: "The learner looks for clothes, asks about sizes, colors, prices and payment." },
+  { id: "amigos", emoji: "🎉", label: "Conhecendo alguém", role: "someone the learner just met at a party", situation: "Small talk: introductions, work, hobbies and travel." },
+];
+
+export function getScenario(id: unknown): Scenario | undefined {
+  return SCENARIOS.find((s) => s.id === id);
+}
+
+// ---------- Conteúdo real para ouvir e ler (fora do app) ----------
+
+export const RESOURCES: Record<LangId, { name: string; kind: string }[]> = {
+  fr: [
+    { name: "InnerFrench", kind: "podcast e YouTube, francês lento e claro" },
+    { name: "Easy French", kind: "YouTube, entrevistas na rua com legendas" },
+    { name: "Français Authentique", kind: "podcast, francês do dia a dia" },
+  ],
+  es: [
+    { name: "Dreaming Spanish", kind: "YouTube, vídeos por nível" },
+    { name: "Español con Juan", kind: "YouTube e podcast, divertido e claro" },
+    { name: "Easy Spanish", kind: "YouTube, entrevistas na rua com legendas" },
+  ],
+  en: [
+    { name: "6 Minute English (BBC)", kind: "podcast curto com vocabulário" },
+    { name: "Easy English", kind: "YouTube, entrevistas na rua com legendas" },
+    { name: "TED-Ed", kind: "vídeos curtos com legendas em inglês" },
+  ],
+  it: [
+    { name: "Easy Italian", kind: "YouTube, entrevistas na rua com legendas" },
+    { name: "Italiano Automatico", kind: "YouTube e podcast" },
+  ],
+  de: [
+    { name: "Easy German", kind: "YouTube, entrevistas na rua com legendas" },
+    { name: "Nicos Weg (DW)", kind: "curso em vídeo gratuito" },
+  ],
+  zh: [
+    { name: "Mandarin Corner", kind: "YouTube, com pinyin e legendas" },
+    { name: "Easy Mandarin", kind: "YouTube, entrevistas na rua" },
+  ],
+  ru: [
+    { name: "Russian with Max", kind: "YouTube e podcast" },
+    { name: "Easy Russian", kind: "YouTube, entrevistas na rua com legendas" },
+  ],
+  ja: [
+    { name: "Nihongo con Teppei", kind: "podcast curtinho para iniciantes" },
+    { name: "Easy Japanese", kind: "YouTube, entrevistas na rua com legendas" },
+  ],
+};

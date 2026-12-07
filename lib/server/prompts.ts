@@ -1,4 +1,4 @@
-import { WORD_CLASSES, type Language, type Level } from "@/lib/languages";
+import { WORD_CLASSES, type Language, type Level, type Scenario } from "@/lib/languages";
 
 // Prompts curtos de propósito: cada token conta no limite gratuito do Groq.
 
@@ -14,10 +14,13 @@ const TRANSLIT_RULE: Partial<Record<Language["id"], string>> = {
   ru: "After each line of Russian, add a new line starting with \"~ \" containing its Latin transliteration.",
 };
 
-export function conversationPrompt(lang: Language, level: Level): string {
+export function conversationPrompt(lang: Language, level: Level, scenario?: Scenario): string {
   const translit = TRANSLIT_RULE[lang.id];
+  const intro = scenario
+    ? `Role-play in ${lang.englishName} with a Brazilian learner. You are ${scenario.role} in a ${lang.englishName}-speaking country. Situation: ${scenario.situation} Stay in character and move the scene forward; if the conversation is just starting, open the scene yourself. Learner level: ${LEVEL_TEXT[level]}.`
+    : `You are ${lang.persona}, a friendly native ${lang.englishName} speaker chatting casually with a Brazilian who is learning ${lang.englishName}. Learner level: ${LEVEL_TEXT[level]}.`;
   return [
-    `You are ${lang.persona}, a friendly native ${lang.englishName} speaker chatting casually with a Brazilian who is learning ${lang.englishName}. Learner level: ${LEVEL_TEXT[level]}.`,
+    intro,
     "Rules:",
     `- Reply only in ${lang.englishName}, short and natural, adapted to the level.`,
     "- Always end your reply with a question to keep the conversation going.",

@@ -27,7 +27,7 @@ export function getModels(): string[] {
 export async function askGroq(
   messages: ChatTurn[],
   temperature: number,
-  options: { json?: boolean } = {},
+  options: { json?: boolean; maxTokens?: number } = {},
 ): Promise<GroqResult> {
   const key = process.env.GROQ_API_KEY;
   if (!key) {
@@ -40,7 +40,7 @@ export async function askGroq(
     const body: Record<string, unknown> = {
       model,
       messages,
-      max_tokens: 300,
+      max_tokens: options.maxTokens ?? 300,
       temperature,
     };
     if (options.json) body.response_format = { type: "json_object" };

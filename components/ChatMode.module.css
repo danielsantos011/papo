@@ -442,3 +442,119 @@
     box-shadow: 0 0 0 0 transparent;
   }
 }
+
+/* ----- Situações e avaliação ----- */
+
+.ghostAccent {
+  flex: none;
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.ghostAccent:disabled {
+  opacity: 0.5;
+}
+
+.scenesTitle {
+  margin: 28px 0 10px;
+  font-size: 1rem;
+}
+
+.scenes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.scene {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  box-shadow: var(--shadow);
+}
+
+.scene span {
+  font-size: 1.3rem;
+}
+
+.scene:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.evaluation {
+  align-self: stretch;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 20px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+
+.evaluation ul {
+  margin: 0 0 8px;
+  padding-left: 20px;
+}
+
+.evalHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+.evalHead div {
+  display: flex;
+  flex-direction: column;
+}
+
+.evalHead span {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.evalScore {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--accent-text) !important;
+  background: linear-gradient(135deg, var(--accent), var(--hot));
+}
+
+.evalLabel {
+  margin: 10px 0 4px;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.evalTip {
+  background: var(--accent-soft);
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin: 8px 0 0;
+}
+
+.evalActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}

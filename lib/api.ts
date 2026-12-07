@@ -37,6 +37,7 @@ export function askAI(params: {
   lang: LangId;
   level: Level;
   messages: { role: "user" | "assistant"; content: string }[];
+  scenario?: string;
 }) {
   return post<{ reply: string; model: string }>("/api/chat", params);
 }
@@ -60,6 +61,19 @@ export function askVocabAI(params: {
   bridges: LangId[];
 }) {
   return post<VocabAIResult>("/api/vocab", params);
+}
+
+export type PracticeKind = "erros" | "frases" | "diario" | "leitura" | "conjugar" | "avaliar";
+
+/** Exercícios gerados pela IA. A resposta é um JSON livre que cada tela confere. */
+export function askPractice(params: {
+  password: string;
+  kind: PracticeKind;
+  lang: LangId;
+  level: Level;
+  input: Record<string, unknown>;
+}) {
+  return post<{ data: Record<string, unknown>; model: string }>("/api/practice", params);
 }
 
 export function errorMessage(err: unknown): string {

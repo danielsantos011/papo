@@ -1,4 +1,4 @@
-import { getLanguage, isLevel, isMode } from "@/lib/languages";
+import { getLanguage, getScenario, isLevel, isMode } from "@/lib/languages";
 import { checkPassword, passwordErrorResponse } from "@/lib/server/auth";
 import { askGroq, type ChatTurn } from "@/lib/server/groq";
 import { conversationPrompt, pronunciationPrompt } from "@/lib/server/prompts";
@@ -38,7 +38,9 @@ export async function POST(req: Request) {
   }
 
   const system =
-    mode === "pronuncia" ? pronunciationPrompt(lang, level) : conversationPrompt(lang, level);
+    mode === "pronuncia"
+      ? pronunciationPrompt(lang, level)
+      : conversationPrompt(lang, level, getScenario(body.scenario));
   const result = await askGroq(
     [{ role: "system", content: system }, ...history],
     mode === "pronuncia" ? 0.3 : 0.8,

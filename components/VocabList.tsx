@@ -19,6 +19,7 @@ import {
   vocab,
   type VocabEntry,
 } from "@/lib/vocab";
+import { diary, mistakes } from "@/lib/notebook";
 import type { VocabProps } from "./VocabMode";
 import styles from "./Vocab.module.css";
 
@@ -114,8 +115,15 @@ export default function VocabList({ lang, studied, password, onUnauthorized }: V
 
   async function restoreBackup(file: File) {
     try {
-      const added = vocab.merge(parseBackup(await file.text()));
-      setMessage({ kind: "ok", text: `Backup restaurado: ${added} palavra${added === 1 ? "" : "s"} adicionada${added === 1 ? "" : "s"}.` });
+      const text = await file.text();
+      const added = vocab.merge(parseBackup(text));
+      const data = JSON.parse(text);
+      const m = Array.isArray(data?.erros) ? mistakes.merge(data.erros) : 0;
+      const d = Array.isArray(data?.diario) ? diary.merge(data.diario) : 0;
+      setMessage({
+        kind: "ok",
+        text: `Backup restaurado: ${added} palavra(s), ${m} erro(s) e ${d} texto(s) do diário adicionados.`,
+      });
     } catch {
       setMessage({ kind: "error", text: "Esse arquivo não é um backup válido do Papo." });
     }
@@ -229,11 +237,15 @@ export default function VocabList({ lang, studied, password, onUnauthorized }: V
           <button
             className={styles.ghost}
             onClick={() =>
-              downloadFile(`papo-backup-${today()}.json`, JSON.stringify({ vocabulario: all }, null, 1), "application/json")
+              downloadFile(
+                `papo-backup-${today()}.json`,
+                JSON.stringify({ vocabulario: all, erros: mistakes.all(), diario: diary.all() }, null, 1),
+                "application/json",
+              )
             }
             disabled={!all.length}
           >
-            💾 Baixar backup
+            💾 Baixar backup (palavras, erros e diário)
           </button>
           <button className={styles.ghost} onClick={() => backupInput.current?.click()}>
             ♻️ Restaurar backup
@@ -344,7 +356,7 @@ function WordCard({
           className={styles.statusSelect}
           data-status={e.status}
           value={e.status}
-          onChange={(ev) => vocab.update(e.id, { status: ev.target.value as VocabStatus })}
+          onChange={(ev) => vocab.setStatus(e.id, ev.target.value as VocabStatus)}
           aria-label="Status"
         >
           {STATUSES.map((s) => (
@@ -402,7 +414,9 @@ function WordCard({
       {e.notes && <p className={styles.notes}>📝 {e.notes}</p>}
 
       <div className={styles.cardFooter}>
-        <span className={styles.muted}>{formatDate(e.createdAt)}</span>
+        <span className={styles.muted} title="Data em que a palavra entrou · próxima revisão">
+          {formatDate(e.createdAt)} · revisar {e.due <= today() ? "hoje" : `em ${formatDate(e.due)}`}
+        </span>
         <div className={styles.actions}>
           {e.ai === "loading" ? (
             <span className={styles.muted}>✨ IA preenchendo…</span>

@@ -14,18 +14,22 @@ import {
 import { stopSpeaking } from "@/lib/speech";
 import ChatMode from "./ChatMode";
 import PasswordGate from "./PasswordGate";
+import PracticeMode from "./PracticeMode";
 import PronunciationMode from "./PronunciationMode";
+import TodayMode from "./TodayMode";
 import VocabMode from "./VocabMode";
 import styles from "./PapoApp.module.css";
 
 const PASSWORD_KEY = "papo:senha";
 const PREFS_KEY = "papo:preferencias";
 
-type Tab = "conversa" | "pronuncia" | "vocabulario";
+type Tab = "hoje" | "conversa" | "pronuncia" | "vocabulario" | "praticar";
 const TABS: [Tab, string][] = [
+  ["hoje", "🏠 Hoje"],
   ["conversa", "💬 Conversa"],
   ["pronuncia", "🗣️ Pronúncia"],
   ["vocabulario", "📒 Vocabulário"],
+  ["praticar", "🏋️ Praticar"],
 ];
 
 export default function PapoApp() {
@@ -34,7 +38,7 @@ export default function PapoApp() {
   const [studied, setStudied] = useState<LangId[]>(DEFAULT_STUDIED);
   const [langId, setLangId] = useState<LangId>(DEFAULT_STUDIED[0]);
   const [level, setLevel] = useState<Level>("iniciante");
-  const [tab, setTab] = useState<Tab>("conversa");
+  const [tab, setTab] = useState<Tab>("hoje");
   const [picking, setPicking] = useState(false);
 
   // Lê o que ficou salvo neste navegador (só depois de abrir a página).
@@ -218,9 +222,21 @@ export default function PapoApp() {
       </header>
 
       <main className={styles.main}>
+        {tab === "hoje" && (
+          <TodayMode
+            key={lang.id}
+            {...common}
+            level={level}
+            onGoToChat={() => {
+              stopSpeaking();
+              setTab("conversa");
+            }}
+          />
+        )}
         {tab === "conversa" && <ChatMode key={lang.id} {...common} level={level} />}
         {tab === "pronuncia" && <PronunciationMode key={lang.id} {...common} level={level} />}
         {tab === "vocabulario" && <VocabMode key={lang.id} {...common} />}
+        {tab === "praticar" && <PracticeMode key={lang.id} {...common} level={level} />}
       </main>
     </div>
   );

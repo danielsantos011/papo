@@ -14,9 +14,7 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg);
   padding: 14px 16px 0;
   border-bottom: 1px solid var(--border);
 }
@@ -233,8 +231,14 @@
 
 .tabs {
   display: flex;
-  gap: 4px;
+  gap: 2px;
   margin-top: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tab,
@@ -245,6 +249,8 @@
   font-weight: 600;
   color: var(--muted);
   border-bottom: 2.5px solid transparent;
+  white-space: nowrap;
+  flex: none;
 }
 
 .tabActive {

@@ -702,3 +702,13 @@
     font-size: 1.6rem;
   }
 }
+
+.ansBad small,
+.ansMid small,
+.ansGood small {
+  display: block;
+  font-weight: 500;
+  font-size: 0.75rem;
+  opacity: 0.8;
+  margin-top: 2px;
+}

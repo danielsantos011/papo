@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { LangId, Language, Level } from "@/lib/languages";
+import { SCENARIOS, getScenario, type LangId, type Language, type Level } from "@/lib/languages";
 import { ApiError, askAI, errorMessage, uid } from "@/lib/api";
 import { parseBotMessage, speakableText } from "@/lib/format";
 import {
@@ -15,6 +15,8 @@ import {
   waitUntilSilent,
   type Recognition,
 } from "@/lib/speech";
+import { mistakes } from "@/lib/notebook";
+import { evaluateScene, type Evaluation } from "@/lib/practice";
 import { useVocab } from "@/lib/vocab";
 import AudioButtons from "./AudioButtons";
 import SaveWordButton from "./SaveWordButton";
@@ -33,6 +35,8 @@ interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   model?: string;
+  /** Mensagem de controle (ex.: "comece a cena"): vai para a IA mas não aparece. */
+  hidden?: boolean;
 }
 
 type HandsState = "off" | "listening" | "thinking" | "speaking";
@@ -49,6 +53,8 @@ const HANDS_LABEL: Record<HandsState, string> = {
 };
 
 const storageKey = (langId: string) => `papo:conversa:${langId}`;
+const scenarioKey = (langId: string) => `papo:cenario:${langId}`;
+const START_SCENE = "(Comece a cena.)";
 
 function loadHistory(langId: string): ChatMessage[] {
   try {
@@ -96,6 +102,19 @@ export default function ChatMode(props: Props) {
     .slice(0, 8)
     .map((e) => e.word);
 
+  // Situação da vida real (role-play) ativa nesta conversa.
+  const [scenarioId, setScenarioId] = useState(() => localStorage.getItem(scenarioKey(lang.id)) || "");
+  const scenarioRef = useRef(scenarioId);
+  const scenario = getScenario(scenarioId);
+  const [evaluation, setEvaluation] = useState<Evaluation | null>(null);
+  const [evaluating, setEvaluating] = useState(false);
+
+  useEffect(() => {
+    scenarioRef.current = scenarioId;
+    if (scenarioId) localStorage.setItem(scenarioKey(lang.id), scenarioId);
+    else localStorage.removeItem(scenarioKey(lang.id));
+  }, [scenarioId, lang.id]);
+
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -107,7 +126,7 @@ export default function ChatMode(props: Props) {
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages.length, loading, error]);
+  }, [messages.length, loading, error, evaluation]);
 
   useEffect(() => {
     let alive = true;
@@ -131,12 +150,13 @@ export default function ChatMode(props: Props) {
 
   // ---------- Enviar mensagem ----------
 
-  async function send(text: string): Promise<ChatMessage | null> {
+  async function send(text: string, options: { hidden?: boolean } = {}): Promise<ChatMessage | null> {
     const content = text.trim();
     if (!content || loadingRef.current) return null;
     const { password, level, onUnauthorized } = propsRef.current;
 
-    const history = [...messagesRef.current, { id: uid(), role: "user" as const, content }];
+    const userMsg: ChatMessage = { id: uid(), role: "user", content, hidden: options.hidden || undefined };
+    const history = [...messagesRef.current, userMsg];
     messagesRef.current = history;
     setMessages(history);
     setInput("");
@@ -151,8 +171,14 @@ export default function ChatMode(props: Props) {
         lang: lang.id,
         level,
         messages: history.slice(-HISTORY_SENT).map(({ role, content }) => ({ role, content })),
+        scenario: scenarioRef.current || undefined,
       });
       const bot: ChatMessage = { id: uid(), role: "assistant", content: reply, model };
+      // A correção (✏️) vai para o caderno de erros.
+      const correction = parseBotMessage(reply, hasTranslit).correction;
+      if (correction && !options.hidden) {
+        mistakes.add({ lang: lang.id, original: content, correction, source: "conversa" });
+      }
       messagesRef.current = [...messagesRef.current, bot];
       setMessages(messagesRef.current);
       return bot;
@@ -321,6 +347,42 @@ export default function ChatMode(props: Props) {
     setMessages([]);
     setError("");
     setInput("");
+    setEvaluation(null);
+    scenarioRef.current = "";
+    setScenarioId("");
+  }
+
+  // ---------- Situações da vida real ----------
+
+  function startScenario(id: string) {
+    if (messages.length && !window.confirm("Começar uma situação nova? A conversa atual será apagada.")) return;
+    stopHands();
+    dictRef.current?.abort();
+    stopSpeaking();
+    messagesRef.current = [];
+    setMessages([]);
+    setError("");
+    setEvaluation(null);
+    scenarioRef.current = id;
+    setScenarioId(id);
+    void send(START_SCENE, { hidden: true });
+  }
+
+  const userLines = messages.filter((m) => m.role === "user" && !m.hidden).map((m) => m.content);
+
+  async function evaluate() {
+    if (!scenario || evaluating) return;
+    stopHands();
+    setEvaluating(true);
+    setError("");
+    try {
+      setEvaluation(await evaluateScene(propsRef.current, scenario.id, userLines.slice(-12)));
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) propsRef.current.onUnauthorized();
+      else setError(errorMessage(err));
+    } finally {
+      setEvaluating(false);
+    }
   }
 
   function practice() {
@@ -344,17 +406,27 @@ export default function ChatMode(props: Props) {
       <div className={styles.toolbar}>
         <div className={styles.persona}>
           <span className={styles.avatar} aria-hidden="true">
-            {lang.persona[0]}
+            {scenario ? scenario.emoji : lang.persona[0]}
           </span>
           <div className={styles.personaText}>
-            <strong>{lang.persona}</strong>
+            <strong>{scenario ? scenario.label : lang.persona}</strong>
             <span>
-              nativa · {lang.name.toLowerCase()}
+              {scenario ? "situação real" : "nativa"} · {lang.name.toLowerCase()}
               {lang.translit ? ` com ${lang.translit}` : ""}
             </span>
           </div>
         </div>
         <div className={styles.toolbarActions}>
+          {scenario && (
+            <button
+              className={styles.ghostAccent}
+              onClick={evaluate}
+              disabled={evaluating || loading || userLines.length < 2}
+              title="Receba uma nota e dicas sobre como você se saiu"
+            >
+              {evaluating ? "Avaliando…" : "🏁 Terminar e avaliar"}
+            </button>
+          )}
           {practiceWords.length > 0 && messages.length > 0 && (
             <button
               className={styles.ghost}
@@ -405,11 +477,21 @@ export default function ChatMode(props: Props) {
               )}
             </div>
             {canListen && <p className={styles.tip}>Dica: toque em 🎧 Conversar para falar sem usar as mãos.</p>}
+
+            <h3 className={styles.scenesTitle}>🎭 Ou pratique uma situação real</h3>
+            <div className={styles.scenes}>
+              {SCENARIOS.map((s) => (
+                <button key={s.id} className={styles.scene} onClick={() => startScenario(s.id)}>
+                  <span aria-hidden="true">{s.emoji}</span>
+                  {s.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
         {messages.map((m) =>
-          m.role === "user" ? (
+          m.hidden ? null : m.role === "user" ? (
             <div key={m.id} className={styles.userRow}>
               <div className={styles.userBubble} lang={lang.locale}>
                 {m.content}
@@ -431,6 +513,49 @@ export default function ChatMode(props: Props) {
         )}
 
         {error && <div className={styles.error}>{error}</div>}
+
+        {evaluation && (
+          <div className={styles.evaluation}>
+            <div className={styles.evalHead}>
+              <span className={styles.evalScore}>{evaluation.score}/10</span>
+              <div>
+                <strong>Como você se saiu{scenario ? `: ${scenario.label.toLowerCase()}` : ""}</strong>
+                <span>{evaluation.score >= 8 ? "Excelente!" : evaluation.score >= 5 ? "Bom trabalho!" : "Continue praticando!"}</span>
+              </div>
+            </div>
+            {evaluation.strengths.length > 0 && (
+              <>
+                <p className={styles.evalLabel}>👍 Pontos fortes</p>
+                <ul>
+                  {evaluation.strengths.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {evaluation.improve.length > 0 && (
+              <>
+                <p className={styles.evalLabel}>🎯 Para melhorar</p>
+                <ul>
+                  {evaluation.improve.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {evaluation.tip && <p className={styles.evalTip}>💡 {evaluation.tip}</p>}
+            <div className={styles.evalActions}>
+              {scenario && (
+                <button className={styles.ghost} onClick={() => startScenario(scenario.id)}>
+                  🔁 Repetir a situação
+                </button>
+              )}
+              <button className={styles.ghost} onClick={newConversation}>
+                Escolher outra
+              </button>
+            </div>
+          </div>
+        )}
         <div ref={endRef} />
       </div>
 

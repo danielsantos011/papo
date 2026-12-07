@@ -1,6 +1,6 @@
-// Caderno de vocabulário: guardado no navegador (localStorage), no formato da planilha.
+// Caderno de vocabulário: guardado no navegador (localStorage), no formato da planilha,
+// com repetição espaçada (cada palavra tem a data da próxima revisão).
 
-import { useSyncExternalStore } from "react";
 import { ApiError, askVocabAI, uid } from "@/lib/api";
 import {
   LANGUAGES,
@@ -12,6 +12,9 @@ import {
   type LangId,
   type VocabStatus,
 } from "@/lib/languages";
+import { addDays, createListStore, dateKey, formatDate, streak, today } from "@/lib/store";
+
+export { dateKey, formatDate, today };
 
 export interface VocabEntry {
   id: string;
@@ -34,29 +37,50 @@ export interface VocabEntry {
   status: VocabStatus;
   /** Coluna I — data em que a palavra entrou (AAAA-MM-DD) */
   createdAt: string;
+  /** Repetição espaçada: "caixa" atual (0 = nova) e data da próxima revisão */
+  box: number;
+  due: string;
   /** Estado do preenchimento pela IA (não é salvo entre visitas) */
   ai?: "loading" | "error";
 }
 
-const KEY = "papo:vocabulario";
-const EMPTY: VocabEntry[] = [];
-let cache: VocabEntry[] | null = null;
-const listeners = new Set<() => void>();
+// ---------- Repetição espaçada ----------
 
-const pad = (n: number) => String(n).padStart(2, "0");
+/** Intervalo (em dias) de cada caixa: 0 = hoje, 1 = amanhã, 3, 7, 15, 30, 60, 120 dias. */
+export const INTERVALS = [0, 1, 3, 7, 15, 30, 60, 120];
+const MASTERED_BOX = 5; // a partir de 30 dias = Dominado
 
-export function today(): string {
-  return dateKey(new Date());
+export type Grade = "errei" | "dificil" | "facil";
+
+/** Próxima caixa depois de uma resposta. */
+export function nextBox(box: number, grade: Grade): number {
+  if (grade === "errei") return 1; // volta para amanhã
+  if (grade === "dificil") return Math.max(1, box);
+  return Math.min(box + 1, INTERVALS.length - 1);
 }
 
-export function dateKey(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/** "amanhã", "em 3 dias", "em 1 mês"… */
+export function intervalLabel(box: number): string {
+  const d = INTERVALS[box];
+  if (d === 0) return "hoje";
+  if (d === 1) return "amanhã";
+  if (d < 30) return `em ${d} dias`;
+  return d === 30 ? "em 1 mês" : `em ${Math.round(d / 30)} meses`;
 }
 
-export function formatDate(key: string): string {
-  const [y, m, d] = key.split("-");
-  return d && m && y ? `${d}/${m}/${y}` : key;
+function scheduleFields(box: number): Pick<VocabEntry, "box" | "due" | "status"> {
+  return {
+    box,
+    due: addDays(today(), INTERVALS[box]),
+    status: box >= MASTERED_BOX ? "dominado" : box === 0 ? "novo" : "aprendendo",
+  };
 }
+
+export function isDue(e: VocabEntry): boolean {
+  return e.due <= today();
+}
+
+// ---------- Armazenamento ----------
 
 const str = (x: unknown) => (typeof x === "string" ? x : "");
 
@@ -68,6 +92,16 @@ function sanitize(x: unknown): VocabEntry | null {
   if (e.translations && typeof e.translations === "object") {
     for (const [k, v] of Object.entries(e.translations)) if (isLangId(k) && str(v)) translations[k] = str(v);
   }
+  const status: VocabStatus = STATUSES.some((s) => s.id === e.status) ? (e.status as VocabStatus) : "novo";
+  const createdAt = /^\d{4}-\d{2}-\d{2}$/.test(str(e.createdAt)) ? str(e.createdAt) : today();
+  // Palavras antigas/importadas ganham uma agenda coerente com o status.
+  const hasBox = typeof e.box === "number" && e.box >= 0 && e.box < INTERVALS.length;
+  const box = hasBox ? Math.floor(e.box as number) : status === "dominado" ? MASTERED_BOX : status === "aprendendo" ? 1 : 0;
+  const due = /^\d{4}-\d{2}-\d{2}$/.test(str(e.due))
+    ? str(e.due)
+    : status === "dominado"
+      ? addDays(today(), INTERVALS[MASTERED_BOX])
+      : today();
   return {
     id: str(e.id) || uid(),
     lang: e.lang,
@@ -78,60 +112,24 @@ function sanitize(x: unknown): VocabEntry | null {
     sentenceTranslation: str(e.sentenceTranslation),
     sentenceFix: str(e.sentenceFix) || undefined,
     notes: str(e.notes),
-    status: STATUSES.some((s) => s.id === e.status) ? (e.status as VocabStatus) : "novo",
-    createdAt: /^\d{4}-\d{2}-\d{2}$/.test(str(e.createdAt)) ? str(e.createdAt) : today(),
+    status,
+    createdAt,
+    box,
+    due,
   };
 }
 
-function read(): VocabEntry[] {
-  if (cache) return cache;
-  if (typeof window === "undefined") return EMPTY;
-  try {
-    const raw = JSON.parse(localStorage.getItem(KEY) || "[]");
-    cache = Array.isArray(raw) ? raw.map(sanitize).filter((e): e is VocabEntry => e !== null) : [];
-  } catch {
-    cache = [];
-  }
-  return cache;
-}
-
-function write(next: VocabEntry[]) {
-  cache = next;
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next.map(({ ai: _ai, ...rest }) => rest)));
-  } catch {
-    /* armazenamento cheio: continua funcionando nesta visita */
-  }
-  listeners.forEach((l) => l());
-}
-
-let storageListening = false;
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  if (!storageListening && typeof window !== "undefined") {
-    storageListening = true;
-    // Mantém abas diferentes do navegador sincronizadas.
-    window.addEventListener("storage", (e) => {
-      if (e.key === KEY) {
-        cache = null;
-        listeners.forEach((l) => l());
-      }
-    });
-  }
-  return () => listeners.delete(listener);
-}
+const store = createListStore<VocabEntry>("papo:vocabulario", sanitize, ({ ai: _ai, ...rest }) => rest);
 
 /** Lista de palavras, atualizada automaticamente na tela. */
-export function useVocab(): VocabEntry[] {
-  return useSyncExternalStore(subscribe, read, () => EMPTY);
-}
+export const useVocab = store.use;
 
 const sameWord = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
 
 export const vocab = {
-  all: read,
+  all: store.read,
   find(lang: LangId, word: string) {
-    return read().find((e) => e.lang === lang && sameWord(e.word, word));
+    return store.read().find((e) => e.lang === lang && sameWord(e.word, word));
   },
   add(data: { lang: LangId; word: string; wordClass?: string; sentence?: string; notes?: string }): VocabEntry {
     const entry: VocabEntry = {
@@ -143,27 +141,35 @@ export const vocab = {
       sentence: data.sentence?.trim() || "",
       sentenceTranslation: "",
       notes: data.notes || "",
-      status: "novo",
       createdAt: today(),
+      ...scheduleFields(0),
     };
-    write([entry, ...read()]);
+    store.add(entry);
     return entry;
   },
-  update(id: string, patch: Partial<VocabEntry>) {
-    write(read().map((e) => (e.id === id ? { ...e, ...patch } : e)));
+  update: store.update,
+  remove: store.remove,
+  /** Registra uma resposta da revisão e agenda a próxima. */
+  grade(id: string, grade: Grade) {
+    const e = store.read().find((x) => x.id === id);
+    if (e) store.update(id, scheduleFields(nextBox(e.box, grade)));
   },
-  remove(id: string) {
-    write(read().filter((e) => e.id !== id));
+  /** Mudança manual de status também ajusta a agenda. */
+  setStatus(id: string, status: VocabStatus) {
+    const e = store.read().find((x) => x.id === id);
+    if (!e) return;
+    const box = status === "novo" ? 0 : status === "dominado" ? Math.max(MASTERED_BOX, e.box) : Math.min(Math.max(1, e.box), MASTERED_BOX - 1);
+    store.update(id, scheduleFields(box));
   },
   /** Junta palavras importadas, ignorando as repetidas. Devolve quantas entraram. */
   merge(entries: VocabEntry[]): number {
-    const current = read();
+    const current = store.read();
     const fresh = entries.filter(
       (n, i) =>
         !current.some((e) => e.lang === n.lang && sameWord(e.word, n.word)) &&
         entries.findIndex((m) => m.lang === n.lang && sameWord(m.word, n.word)) === i,
     );
-    if (fresh.length) write([...fresh, ...current]);
+    if (fresh.length) store.write([...fresh, ...current]);
     return fresh.length;
   },
 };
@@ -174,7 +180,7 @@ export function missingTranslations(e: VocabEntry, studied: LangId[]): boolean {
 
 /** Preenche traduções, classe, frase e anotações com a IA (as "colunas cinzas"). */
 export async function fillWithAI(id: string, password: string, studied: LangId[]): Promise<void> {
-  const entry = read().find((e) => e.id === id);
+  const entry = store.read().find((e) => e.id === id);
   if (!entry || entry.ai === "loading") return;
   vocab.update(id, { ai: "loading" });
   try {
@@ -186,7 +192,7 @@ export async function fillWithAI(id: string, password: string, studied: LangId[]
       sentence: entry.sentence,
       bridges: bridgeLanguages(entry.lang, studied),
     });
-    const cur = read().find((e) => e.id === id);
+    const cur = store.read().find((e) => e.id === id);
     if (!cur) return;
     const patch: Partial<VocabEntry> = {
       ai: undefined,
@@ -225,15 +231,7 @@ export function isUnauthorized(err: unknown) {
 
 /** Dias seguidos (até hoje ou ontem) em que pelo menos uma palavra foi adicionada. */
 export function streakDays(entries: VocabEntry[]): number {
-  const days = new Set(entries.map((e) => e.createdAt));
-  const d = new Date();
-  if (!days.has(dateKey(d))) d.setDate(d.getDate() - 1);
-  let count = 0;
-  while (days.has(dateKey(d))) {
-    count++;
-    d.setDate(d.getDate() - 1);
-  }
-  return count;
+  return streak(new Set(entries.map((e) => e.createdAt)));
 }
 
 // ---------- Planilha (CSV) ----------
@@ -322,6 +320,8 @@ function parseStatus(s: string): VocabStatus {
   return "novo";
 }
 
+const pad = (n: number) => String(n).padStart(2, "0");
+
 function parseDate(s: string): string {
   const br = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
   if (br) return `${br[3]}-${pad(+br[2])}-${pad(+br[1])}`;
@@ -403,8 +403,10 @@ export function rowsToEntries(rows: string[][], lang: LangId, studied: LangId[])
         notes: get(r, col.notes),
         status: parseStatus(get(r, col.status)),
         createdAt: parseDate(get(r, col.date)),
+        box: -1, // calculado pelo sanitize a partir do status
+        due: "",
       },
-    ];
+    ].map((e) => sanitize(e)!);
   });
 }
 
