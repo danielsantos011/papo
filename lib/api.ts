@@ -41,6 +41,27 @@ export function askAI(params: {
   return post<{ reply: string; model: string }>("/api/chat", params);
 }
 
+export interface VocabAIResult {
+  word: string;
+  wordClass: string;
+  translations: Partial<Record<LangId, string>>;
+  sentence: string;
+  sentenceTranslation: string;
+  notes: string;
+  model: string;
+}
+
+export function askVocabAI(params: {
+  password: string;
+  lang: LangId;
+  word: string;
+  wordClass: string;
+  sentence: string;
+  bridges: LangId[];
+}) {
+  return post<VocabAIResult>("/api/vocab", params);
+}
+
 export function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : "Algo deu errado. Tente de novo.";
 }

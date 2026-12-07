@@ -2,7 +2,7 @@
 
 **Papo** é um app web para praticar **conversação em idiomas estrangeiros com inteligência artificial**, feito para quem fala português do Brasil. Você conversa por texto ou por voz com uma "pessoa nativa" simpática, que adapta as frases ao seu nível, mantém o papo fluindo com perguntas e **corrige seus erros com explicações em português**.
 
-🌍 **8 idiomas:** francês, espanhol, inglês, italiano, alemão, chinês (com pinyin), russo (com transliteração) e japonês (com romaji).
+🌍 **8 idiomas:** francês, espanhol, inglês, italiano, alemão, chinês (com pinyin), russo (com transliteração) e japonês (com romaji). Você escolhe em **Minhas línguas** quais estuda, e o app mostra só essas.
 📶 **3 níveis:** iniciante, intermediário e avançado.
 
 ---
@@ -29,6 +29,15 @@ Digite uma palavra ou frase (no idioma estudado ou em português) e receba:
 
 Dá para ouvir a palavra **devagar**, **sílaba por sílaba** ou em **velocidade normal**, e **gravar sua tentativa**: o app mostra o que entendeu e uma nota de semelhança.
 
+### 📒 Vocabulário (caderno de palavras em vários idiomas)
+Um caderno de palavras no formato de uma planilha de estudo, **sem passar pelo português**:
+- **Palavra** (substantivos com artigo), **classe**, **traduções nos 2 idiomas-ponte** (francês → inglês e espanhol, espanhol → inglês e francês, inglês → espanhol e francês), **frase de exemplo** com tradução, **anotações** (gênero, plural, conjugação), **status** (Novo / Aprendendo / Dominado) e **data**.
+- A IA **preenche sozinha** as traduções, a classe e as anotações, **corrige a sua frase** (ou cria uma) e sugere o artigo.
+- **Revisar:** cartões que escondem a tradução (ou a palavra), com áudio, e atualizam o status. Quem você não lembrou volta para o fim da fila.
+- **Filtros** por status, **busca** e **Resumo** por idioma × status, com meta diária (5 a 10 palavras), total da semana e dias seguidos.
+- **Importa a planilha do Google** (CSV, reconhece as colunas pelo nome e ignora erros `#N/A`), **exporta CSV** para Google Planilhas/Excel e faz **backup** em JSON.
+- Integração com os outros modos: **📒 Salvar palavra** direto de uma resposta do chat ou do modo pronúncia, e **"Conversar usando minhas palavras"**, em que o robô puxa assunto com as palavras que você ainda não domina.
+
 ---
 
 ## 🛠️ Tecnologias
@@ -40,7 +49,7 @@ Dá para ouvir a palavra **devagar**, **sílaba por sílaba** ou em **velocidade
 | IA | **Groq API** (compatível com a da OpenAI) com modelos abertos: `gpt-oss-120b`, `qwen3.8-27b`, `gpt-oss-20b` |
 | Hospedagem | **Vercel** (plano gratuito) |
 
-**Custo: R$ 0.** Sem banco de dados e sem serviços pagos: o histórico fica no `localStorage` do navegador, e a voz usa recursos nativos do Chrome.
+**Custo: R$ 0.** Sem banco de dados e sem serviços pagos: o histórico e o vocabulário ficam no `localStorage` do navegador, e a voz usa recursos nativos do Chrome.
 
 ---
 
@@ -52,7 +61,8 @@ Dá para ouvir a palavra **devagar**, **sílaba por sílaba** ou em **velocidade
 - **Proteção por senha:** uma senha simples (comparada de forma segura no servidor) impede que outras pessoas consumam a cota.
 - **Saída estruturada:** os prompts pedem um formato previsível (linhas de transliteração, linha de correção, rótulos `SÍLABAS:` / `LEITURA:`), e o front-end separa cada parte para exibir e **falar só o texto no idioma estudado**.
 - **Robustez da voz:** tratamento dos problemas conhecidos do Chrome (falas que não avisam o fim, reconhecimento que encerra sozinho, carregamento assíncrono das vozes).
-- **Responsivo e com modo escuro automático**, funcionando no celular e no computador.
+- **Vocabulário reativo sem banco de dados:** um pequeno *store* com `useSyncExternalStore` sobre o `localStorage` mantém a lista, a revisão e o chat sincronizados (inclusive entre abas), e o preenchimento pela IA usa **JSON mode** do Groq.
+- **Responsivo, com tema claro**, funcionando no celular e no computador.
 
 ---
 
@@ -89,6 +99,7 @@ Abra **http://localhost:3000** no **Chrome** (o navegador com melhor suporte à 
 ```
 app/
   api/chat/route.ts      → conversa e pronúncia (chama o Groq)
+  api/vocab/route.ts     → preenchimento do vocabulário pela IA (JSON)
   api/auth/route.ts      → verificação da senha
   page.tsx, layout.tsx   → página principal
 components/
@@ -96,11 +107,14 @@ components/
   ChatMode.tsx           → chat, ditado e modo mãos livres
   PronunciationMode.tsx  → análise de pronúncia e gravação
   AudioButtons.tsx       → botões de áudio
+  VocabMode.tsx          → vocabulário: lista, revisão e resumo
+  SaveWordButton.tsx     → "Salvar palavra" no chat e na pronúncia
   PasswordGate.tsx       → tela de senha
 lib/
   languages.ts           → idiomas, níveis e personagens
   speech.ts              → reconhecimento e síntese de voz
   format.ts              → leitura das respostas da IA
+  vocab.ts               → caderno de vocabulário, CSV e backup
   server/                → prompts, chamada ao Groq e senha
 ```
 

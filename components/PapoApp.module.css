@@ -75,6 +75,111 @@
   background: var(--surface-2);
 }
 
+.topActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pill,
+.pillActive {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.pillActive {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.picker {
+  margin-top: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+
+.picker p {
+  margin: 0 0 10px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.pickerGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.langOn,
+.langOff {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-weight: 600;
+}
+
+.langOn {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.langOn small,
+.langOff small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.check {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  color: var(--accent-text);
+}
+
+.langOn .check {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.done {
+  margin-top: 12px;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-text);
+  border-radius: 10px;
+  padding: 8px 18px;
+  font-weight: 700;
+}
+
+.langTabs {
+  flex: 1 1 260px;
+  display: flex;
+  background: var(--surface-2);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

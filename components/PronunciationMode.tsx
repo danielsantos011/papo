@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Language, Level } from "@/lib/languages";
+import type { LangId, Language, Level } from "@/lib/languages";
 import { ApiError, askAI, errorMessage } from "@/lib/api";
 import { characterSyllables, isStressed, parsePronunciation, similarity, type Pronunciation } from "@/lib/format";
 import {
@@ -14,12 +14,14 @@ import {
   type Recognition,
 } from "@/lib/speech";
 import { SpeakButton } from "./AudioButtons";
+import SaveWordButton from "./SaveWordButton";
 import styles from "./PronunciationMode.module.css";
 
 interface Props {
   lang: Language;
   level: Level;
   password: string;
+  studied: LangId[];
   onUnauthorized: () => void;
 }
 
@@ -45,7 +47,7 @@ function scoreFeedback(score: number): { text: string; tone: "ok" | "mid" | "low
   return { text: "Ainda não. Ouça sílaba por sílaba e tente outra vez.", tone: "low" };
 }
 
-export default function PronunciationMode({ lang, level, password, onUnauthorized }: Props) {
+export default function PronunciationMode({ lang, level, password, studied, onUnauthorized }: Props) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -213,6 +215,15 @@ export default function PronunciationMode({ lang, level, password, onUnauthorize
               />
             )}
             <SpeakButton icon="🔊" label="Normal" onPlay={() => speak(result.target, lang.locale, 1)} />
+            <SaveWordButton
+              key={result.target}
+              lang={lang}
+              studied={studied}
+              password={password}
+              onUnauthorized={onUnauthorized}
+              initial={result.target}
+              label="Salvar no vocabulário"
+            />
           </div>
 
           {p && p.sounds.length > 0 && (

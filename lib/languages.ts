@@ -116,6 +116,47 @@ export const LEVELS: { id: Level; label: string }[] = [
   { id: "avancado", label: "Avançado" },
 ];
 
+/** Idiomas estudados por padrão (como na planilha de vocabulário). */
+export const DEFAULT_STUDIED: LangId[] = ["fr", "es", "en"];
+
+export function isLangId(x: unknown): x is LangId {
+  return LANGUAGES.some((l) => l.id === x);
+}
+
+// ---------- Vocabulário ----------
+
+export const WORD_CLASSES = [
+  "substantivo",
+  "verbo",
+  "adjetivo",
+  "advérbio",
+  "expressão",
+  "pronome",
+  "preposição",
+  "conjunção",
+  "interjeição",
+  "outro",
+] as const;
+
+export type VocabStatus = "novo" | "aprendendo" | "dominado";
+
+export const STATUSES: { id: VocabStatus; label: string }[] = [
+  { id: "novo", label: "Novo" },
+  { id: "aprendendo", label: "Aprendendo" },
+  { id: "dominado", label: "Dominado" },
+];
+
+// Ordem de preferência dos idiomas-ponte: francês → inglês e espanhol;
+// espanhol → inglês e francês; inglês → espanhol e francês.
+const BRIDGE_PREFERENCE: LangId[] = ["en", "es", "fr", "it", "de", "ru", "zh", "ja"];
+
+/** Os 2 idiomas para onde as palavras são traduzidas (nunca o português). */
+export function bridgeLanguages(lang: LangId, studied: LangId[]): LangId[] {
+  const studiedFirst = BRIDGE_PREFERENCE.filter((l) => studied.includes(l));
+  const pool = [...studiedFirst, "en", "es", "fr"] as LangId[];
+  return [...new Set(pool)].filter((l) => l !== lang).slice(0, 2);
+}
+
 export function getLanguage(id: unknown): Language | undefined {
   return LANGUAGES.find((l) => l.id === id);
 }

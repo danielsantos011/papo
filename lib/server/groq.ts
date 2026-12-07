@@ -24,7 +24,11 @@ export function getModels(): string[] {
     .filter(Boolean);
 }
 
-export async function askGroq(messages: ChatTurn[], temperature: number): Promise<GroqResult> {
+export async function askGroq(
+  messages: ChatTurn[],
+  temperature: number,
+  options: { json?: boolean } = {},
+): Promise<GroqResult> {
   const key = process.env.GROQ_API_KEY;
   if (!key) {
     return { ok: false, status: 500, error: "O servidor está sem a chave do Groq (GROQ_API_KEY)." };
@@ -39,6 +43,7 @@ export async function askGroq(messages: ChatTurn[], temperature: number): Promis
       max_tokens: 300,
       temperature,
     };
+    if (options.json) body.response_format = { type: "json_object" };
     // Modelos gpt-oss "pensam" antes de responder; pensamento curto economiza tokens.
     if (model.startsWith("openai/gpt-oss")) {
       body.reasoning_effort = "low";

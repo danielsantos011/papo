@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Language, Level } from "@/lib/languages";
+import type { LangId, Language, Level } from "@/lib/languages";
 import { ApiError, askAI, errorMessage, uid } from "@/lib/api";
 import { parseBotMessage, speakableText } from "@/lib/format";
 import {
@@ -15,13 +15,16 @@ import {
   waitUntilSilent,
   type Recognition,
 } from "@/lib/speech";
+import { useVocab } from "@/lib/vocab";
 import AudioButtons from "./AudioButtons";
+import SaveWordButton from "./SaveWordButton";
 import styles from "./ChatMode.module.css";
 
 interface Props {
   lang: Language;
   level: Level;
   password: string;
+  studied: LangId[];
   onUnauthorized: () => void;
 }
 
@@ -85,6 +88,13 @@ export default function ChatMode(props: Props) {
   const [heard, setHeard] = useState("");
   const recRef = useRef<Recognition | null>(null);
   const silenceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // Palavras do vocabulário que ainda não estão dominadas (para praticar na conversa).
+  const vocabAll = useVocab();
+  const practiceWords = vocabAll
+    .filter((e) => e.lang === lang.id && e.status !== "dominado")
+    .slice(0, 8)
+    .map((e) => e.word);
 
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -313,6 +323,13 @@ export default function ChatMode(props: Props) {
     setInput("");
   }
 
+  function practice() {
+    if (!practiceWords.length) return;
+    void send(
+      `Quero praticar estas palavras que estou aprendendo: ${practiceWords.join(", ")}. Use-as na conversa comigo, uma de cada vez.`,
+    );
+  }
+
   function onKeyDown(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
@@ -337,9 +354,21 @@ export default function ChatMode(props: Props) {
             </span>
           </div>
         </div>
-        <button className={styles.ghost} onClick={newConversation} disabled={!messages.length && !error}>
-          ＋ Nova conversa
-        </button>
+        <div className={styles.toolbarActions}>
+          {practiceWords.length > 0 && messages.length > 0 && (
+            <button
+              className={styles.ghost}
+              onClick={practice}
+              disabled={loading || handsOn}
+              title="O robô puxa conversa com as palavras do seu vocabulário que você ainda não domina"
+            >
+              📒 Usar minhas palavras
+            </button>
+          )}
+          <button className={styles.ghost} onClick={newConversation} disabled={!messages.length && !error}>
+            ＋ Nova conversa
+          </button>
+        </div>
       </div>
 
       {!canListen && (
@@ -369,6 +398,11 @@ export default function ChatMode(props: Props) {
               <button className={styles.chip} onClick={() => send("Oi! Quero praticar com você. Pode começar?")}>
                 Oi! Quero praticar com você.
               </button>
+              {practiceWords.length > 0 && (
+                <button className={styles.chip} onClick={practice}>
+                  📒 Conversar usando minhas palavras ({practiceWords.length})
+                </button>
+              )}
             </div>
             {canListen && <p className={styles.tip}>Dica: toque em 🎧 Conversar para falar sem usar as mãos.</p>}
           </div>
@@ -382,7 +416,7 @@ export default function ChatMode(props: Props) {
               </div>
             </div>
           ) : (
-            <BotBubble key={m.id} message={m} lang={lang} />
+            <BotBubble key={m.id} message={m} {...props} />
           ),
         )}
 
@@ -464,7 +498,8 @@ export default function ChatMode(props: Props) {
   );
 }
 
-function BotBubble({ message, lang }: { message: ChatMessage; lang: Language }) {
+function BotBubble({ message, ...props }: Props & { message: ChatMessage }) {
+  const { lang } = props;
   const parsed = parseBotMessage(message.content, !!lang.translit);
   return (
     <div className={styles.botRow}>
@@ -487,7 +522,15 @@ function BotBubble({ message, lang }: { message: ChatMessage; lang: Language }) 
           </div>
         )}
         <div className={styles.botFooter}>
-          <AudioButtons text={speakableText(message.content, !!lang.translit)} locale={lang.locale} />
+          <div className={styles.footerButtons}>
+            <AudioButtons text={speakableText(message.content, !!lang.translit)} locale={lang.locale} />
+            <SaveWordButton
+              lang={lang}
+              studied={props.studied}
+              password={props.password}
+              onUnauthorized={props.onUnauthorized}
+            />
+          </div>
           {message.model && (
             <span className={styles.model} title="Modelo de IA que respondeu">
               {message.model}

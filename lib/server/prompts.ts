@@ -1,4 +1,4 @@
-import type { Language, Level } from "@/lib/languages";
+import { WORD_CLASSES, type Language, type Level } from "@/lib/languages";
 
 // Prompts curtos de propósito: cada token conta no limite gratuito do Groq.
 
@@ -50,5 +50,24 @@ export function pronunciationPrompt(lang: Language, level: Level): string {
     "ERROS:",
     "- the most common mistakes Brazilians make with this word (max 2 items)",
     "Be brief: each item under 18 words. The whole answer must fit in 180 words.",
+  ].join("\n");
+}
+
+const VOCAB_NOTE: Partial<Record<Language["id"], string>> = {
+  zh: "; include the pinyin with tone marks",
+  ja: "; include the reading in kana and romaji",
+  ru: "; include the transliteration and the stressed syllable",
+};
+
+/** Faz o papel do Google Tradutor + Gemini da planilha: tradução para os idiomas-ponte e anotações. */
+export function vocabularyPrompt(lang: Language, bridges: Language[]): string {
+  const keys = bridges
+    .map((b) => `"${b.id}": "<${b.englishName} translation; if it is a noun, WITH its article>"`)
+    .join(", ");
+  return [
+    `You are a precise ${lang.englishName} dictionary for a Brazilian learner. The user sends a ${lang.englishName} word or expression, optionally with its class and an example sentence.`,
+    "Reply ONLY with a JSON object in this shape:",
+    `{"word": "<correct ${lang.englishName} spelling; nouns with their article>", "class": "<one of: ${WORD_CLASSES.join(", ")}>", "translations": {${keys}}, "sentence": "<the user's sentence with mistakes fixed, or a new short, simple ${lang.englishName} example sentence if none was given>", "sentenceTranslation": "<that sentence translated to ${bridges[0].englishName}>", "notes": "<max 20 words in Brazilian Portuguese about gender, plural or conjugation${VOCAB_NOTE[lang.id] ?? ""}>"}`,
+    'Translated nouns MUST include the article (e.g. "la ventana" → "the window", "la fenêtre"). Never translate into Portuguese (Portuguese only in notes).',
   ].join("\n");
 }
